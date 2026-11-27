@@ -1,0 +1,45 @@
+/**
+ * Copy 'world.monsterLore' flag from a selected token to a targeted token.
+ */
+async function copyMonsterLore() {
+    // 1. Validate Source (Selected Token)
+    const controlled = canvas.tokens.controlled;
+    if (controlled.length !== 1) {
+        ui.notifications.warn("Please select exactly one token to use as the source.");
+        return;
+    }
+    const sourceActor = controlled[0].actor;
+
+    // 2. Validate Destination (Targeted Token)
+    const targets = Array.from(game.user.targets);
+    if (targets.length !== 1) {
+        ui.notifications.warn("Please target exactly one token to use as the destination.");
+        return;
+    }
+    const destActor = targets[0].actor;
+
+    // 3. Define the Flag details
+    const flagScope = "world";
+    const flagKey = "monsterLore";
+
+    // 4. Retrieve data from the source
+    const loreData = sourceActor.getFlag(flagScope, flagKey);
+
+    // 5. Check if the source actually has data to copy
+    if (loreData === undefined) {
+        ui.notifications.warn(`The source actor (${sourceActor.name}) does not have any '${flagScope}.${flagKey}' data to copy.`);
+        return;
+    }
+
+    // 6. Copy the data to the destination
+    try {
+        await destActor.setFlag(flagScope, flagKey, loreData);
+        ui.notifications.info(`Successfully copied monsterLore from ${sourceActor.name} to ${destActor.name}.`);
+    } catch (error) {
+        console.error("Error copying flag:", error);
+        ui.notifications.error("Failed to copy monsterLore. Check the console for details.");
+    }
+}
+
+// Execute the function
+copyMonsterLore();
