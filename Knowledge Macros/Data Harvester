@@ -90,31 +90,37 @@ function formatListTrait(trait, labelMap) {
 // --- Helper: Structured Resistance Formatting ---
 function formatResistance(trait) {
     const resistances = Array.isArray(trait.value) ? trait.value : [];
-    if (resistances.length === 0) return null;
-    
-    const damageMap = CONFIG.PF1.damageTypes || {}; 
+    const damageMap = CONFIG.PF1.damageTypes || {};
 
-    return resistances.map(t => {
+    const parts = resistances.map(t => {
         const amt = t.amount || 0;
         const typesArray = Array.isArray(t.types) ? t.types : [];
         const mappedTypes = typesArray.map(typeKey => damageMap[typeKey] || typeKey).join(" and ");
 
-        if (amt === 0) return null; 
-        
-        const output = (trait === actor.system.traits.dr) 
-            ? `${amt} / ${mappedTypes}` 
+        if (amt === 0) return null;
+
+        const output = (trait === actor.system.traits.dr)
+            ? `${amt} / ${mappedTypes}`
             : `${amt} ${mappedTypes}`;
-        
+
         return output.trim();
-    }).filter(s => s).join(", "); 
+    }).filter(s => s);
+
+    // Include the free-text "Special" box (trait.custom). sbc dumps a resistance here
+    // whenever the stat block uses a damage-type key the pf1 module doesn't recognize
+    // (e.g. "electric" instead of "electricity"), so it never lands in trait.value and
+    // would otherwise be silently dropped. Preserved verbatim since it's free text.
+    if (trait.custom && typeof trait.custom === 'string' && trait.custom.trim()) {
+        parts.push(trait.custom.trim());
+    }
+
+    return parts.length ? parts.join(", ") : null;
 }
 
 // 1. Text Parsing
 const descTrait = parseDescriptionTrait("Description");
 
-const raceClassItems = actor.itemTypes.class;
-const raceClass = raceClassItems ? raceClassItems[0] : null;
-const typeName = raceClass ? raceClass.name : "Unknown";
+const typeName = actor.system.traits.creatureTypes.names[0];
 
 // 2. Senses
 const perception = actor.system.skills.per.mod;
